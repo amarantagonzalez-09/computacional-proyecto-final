@@ -76,7 +76,7 @@ for (m in marcos) cat("\n", m, "->", paste(setdiff(top20[, m], semillas), collap
 # Pregunta para el informe: ¿las palabras descubiertas confirman su concepto,
 # lo amplían o muestran que el tópico mide OTRA cosa?
 
-# ---- PASO 6. Cruzar Diccionario (Música-urbana) + Tópico (Juventud) ----
+# ---- PASO 6. Cruzar Diccionario Específico (Música-urbana) + Tópico (Juventud) ----
 # Extraer medio y anio desde los metadatos de dtm (detecta si la columna se llama "medio" o "medio_consultado")
 col_medio <- ifelse("medio" %in% names(docvars(dtm)), "medio", "medio_consultado")
 orden_medios <- c("bbcl", "emol", "mediosregionales")
