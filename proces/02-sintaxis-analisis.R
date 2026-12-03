@@ -88,6 +88,8 @@ anio  <- docvars(dtm, "anio")
 menciones_musica <- as.numeric(dfm_lookup(dtm, dic["musica_urbana"]))
 tiene_musica <- ifelse(menciones_musica > 0, "Con_Musica_Urbana", "Sin_Musica_Urbana")
 docvars(dtm, "tiene_musica") <- tiene_musica
+table(tiene_musica)            # Muestra cuántas noticias tienen música urbana y cuántas no
+sum(menciones_musica > 0)    
 
 # A) ¿En qué medida aparece la música urbana por medio y año? (Frecuencias exactas)
 tabla_medio <- prop.table(table(medio, tiene_musica), 1) * 100
@@ -95,6 +97,11 @@ round(tabla_medio, 2)
 
 tabla_anio <- prop.table(table(anio, tiene_musica), 1) * 100
 round(tabla_anio, 2)
+
+# Conteos brutos e IC 95 % :
+addmargins(table(medio, tiene_musica))
+addmargins(table(anio, tiene_musica))
+binom.test(sum(menciones_musica > 0), length(menciones_musica))
 
 # B) ¿Se asocia con la violencia juvenil? Comparamos el peso (theta) del tópico
 #    violencia_juvenil entre noticias CON mención musical vs SIN mención musical
@@ -113,32 +120,56 @@ textplot_keyness(key_mus, n = 15, color = c("#4E3239", "#2A5260"), labelsize = 3
 
 # ---- PASO 7 · Validación manual sobre noticias reales ------------
 # a) Validación manual
-# Muestra aleatoria de 25 noticias que SÍ contienen palabras del diccionario musical
-set.seed(2026)
-candidatos <- which(menciones_musica > 0)
-elegidos <- sample(candidatos, min(25, length(candidatos)))
+# Muestra aleatoria de todas las noticias que SÍ contienen palabras del diccionario musical
 
-muestra <- data.frame(
-  noticia = names(texto)[elegidos],
-  medio   = medio[elegidos],
-  anio    = anio[elegidos],
-  menciones_dic = menciones_musica[elegidos],
-  theta_juvenil = round(theta_juv[elegidos], 3),
-  texto   = texto[elegidos],
-  atribuye_violencia = "" # Codificar en Excel: 1 = atribuye delito a música urbana, 0 = mención incidental
+candidatos <- which(menciones_musica > 0)
+cat("Total de noticias con mención musical tras limpiar 'Lee también...':", length(candidatos), "\n")
+
+dir.create("privado", showWarnings = FALSE)
+dir.create("output", showWarnings = FALSE)
+
+planilla_completa <- data.frame(
+  noticia            = names(texto)[candidatos],
+  medio              = medio[candidatos],
+  anio               = anio[candidatos],
+  menciones_dic      = menciones_musica[candidatos],
+  theta_juvenil      = round(theta_juv[candidatos], 4),
+  texto              = texto[candidatos],
+  # Columnas a completar manualmente en Excel:
+  id_evento          = "", # Ej: "EV01_PAC_2023" para agrupar notas sobre un mismo hecho
+  encuadre           = "", # 1 = Situacional/escenario, 2 = Victimización/biográfico, 3 = Criminógeno
+  atribuye_violencia = "", # 1 = Sí atribuye vínculo causal/criminógeno, 0 = No atribuye
+  actor_atribucion   = ""  # "medio", "fuente_citada" (políticos, policías, docentes) o "no_aplica"
 )
 
-#write.csv(muestra, "output/muestra_validacion_musica_urbana.csv", row.names = FALSE,
- #         fileEncoding = "UTF-8")
+# Exportar la plantilla y codificarla en Excel:
+#write.csv(planilla_completa, "privado/codificacion_musica_urbana_TEXTO.csv",
+#        row.names = FALSE, fileEncoding = "UTF-8")
 
+# Leer la planilla ya codificada
+cod <- read.csv("privado/codificacion_musica_urbana_TEXTO.csv", encoding = "UTF-8")
 
-cod <- read.csv("output/muestra_validacion_musica_urbana.csv", encoding = "UTF-8")
+# Exportar versión PÚBLICA sin texto completo (protege identidad de menores y víctimas)
+cod_publica <- cod[, setdiff(names(cod), "texto")]
+write.csv(cod_publica, "output/validacion_codificada_publica.csv",
+          row.names = FALSE, fileEncoding = "UTF-8")
 
-# Tabla de frecuencias ( 23 ceros y 2 unos)
+# 1. Resultados a nivel de NOTICIAS (encuadres, atribución, actor e IC 95 %)
+table(cod$encuadre)
 table(cod$atribuye_violencia)
+binom.test(sum(cod$atribuye_violencia == 1), nrow(cod))
+table(cod$actor_atribucion[cod$atribuye_violencia == 1])
 
-# Porcentaje de atribución efectiva (8.0 %)
-round(mean(cod$atribuye_violencia == 1) * 100, 1)
+# 2. Resultados a nivel de EVENTOS ÚNICOS (colapsando noticias repetidas del mismo hecho)
+eventos_unicos <- data.frame(
+  id_evento = unique(cod$id_evento),
+  n_notas   = as.numeric(table(cod$id_evento)[unique(cod$id_evento)]),
+  atribuye  = tapply(cod$atribuye_violencia, cod$id_evento, max)[unique(cod$id_evento)]
+)
+eventos_unicos <- eventos_unicos[order(-eventos_unicos$n_notas), ]
+print(eventos_unicos)
+cat("Total de hechos distintos:", nrow(eventos_unicos), "\n")
+binom.test(sum(eventos_unicos$atribuye == 1), nrow(eventos_unicos))
 
 # b) Palabra AMBIGUA en contexto (KWIC de "urbano" y "urbana" residuales)
 palabra <- c("urbano", "urbana")
@@ -226,3 +257,6 @@ write.csv(head(key_mus, 30),
 tab_robustez <- round(cbind(original = prev_juv_orig, robustez = prev_juv_rob), 2)
 write.csv(as.data.frame(tab_robustez),
           "output/resultados_robustez_juvenil.csv", row.names = TRUE, fileEncoding = "UTF-8")
+
+#Session info para Anexo
+sessionInfo()

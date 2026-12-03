@@ -1,0 +1,4 @@
+privado/
+input/*.rds
+input/*.csv
+*.RData

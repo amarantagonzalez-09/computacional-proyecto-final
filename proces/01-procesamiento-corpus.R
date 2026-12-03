@@ -1,6 +1,5 @@
 # ---- PASO 0 · Paquetes ------------------------------------------------
-# Toda la unidad usa la misma familia de paquetes: quanteda.
-install.packages(c("quanteda", "quanteda.textstats", "quanteda.textplots", "readtext"))
+#install.packages(c("quanteda", "quanteda.textstats", "quanteda.textplots", "readtext"))
 rm (list = ls())
 library(quanteda)            # corpus, tokens, matriz documento-término
 library(quanteda.textstats)  # frecuencias y palabras distintivas
@@ -50,7 +49,9 @@ limpiar_web <- function(x) {
   x <- gsub("&nbsp;|&#160;", " ", x)                # 3. Elimina espacios duros HTML (nbsp)
   x <- gsub("&[a-zA-Z0-9#]+;", " ", x)              # 4. Elimina cualquier entidad HTML residual 
   x <- gsub("https?://\\S+|www\\.\\S+", " ", x)     # 5. Elimina URLs incrustadas
-  x <- gsub("\\s+", " ", x)                         # 6. Colapsa espacios múltiples
+  x <- gsub("Lee también\\.{3}.*?\\d{4}\\s*\\|\\s*\\d{2}:\\d{2}", " ", x, perl = TRUE) #6. Eliminar LEE TAMBIÉN
+  x <- gsub("\\{[A-Z]+", " ", x, perl = TRUE)       # 7.Eliminar etiquetas de EMOL 
+  x <- gsub("\\s+", " ", x)                         # 8. Colapsa espacios múltiples
   trimws(x)
 }
 noticias$texto_completo <- limpiar_web(noticias$texto_completo)
@@ -88,7 +89,14 @@ frases_musicales <- c(
   "artista urbano", "artistas urbanos", "artista urbana",
   "escena urbana", "movimiento urbano", "exponente urbano", "exponentes urbanos"
 )
-# 4.2. Frases urbanas que son RUIDO (se unen para que no se confundan con "urbano/a" suelto)
+
+#4.2 Frases que relacionan juventud con violencia armada.
+frases_delito_juventud <- c(
+  "menor de edad", "menores de edad",
+  "arma de fuego", "armas de fuego",
+  "robo armado", "crimen organizado", "ajuste de cuentas"
+)
+# 4.3. Frases urbanas que son RUIDO (se unen para que no se confundan con "urbano/a" suelto)
 # esto se aplica posterior a la revisión del kwic, donde se ve la utilización de "urbano" con este significado
 
   frases_ruido_urbano <- c(
@@ -102,7 +110,7 @@ frases_musicales <- c(
   "desarrollo urbano", "planificación urbana", "suelo urbano", "límite urbano"
 )
 
-toks <- tokens_compound(toks, phrase(c(frases_musicales, frases_ruido_urbano)))
+toks <- tokens_compound(toks, phrase(c(frases_musicales, frases_delito_juventud, frases_ruido_urbano)))
 
 
 
@@ -120,7 +128,7 @@ dtm <- dfm(toks_sin)
 dtm                                   # dimensiones y porcentaje de ceros
 
 dtm <- dfm_trim(dtm, min_termfreq = 5)   # palabras que aparecen 5+ veces
-dtm #la nueva matriz tiene 10.751 features
+dtm #la nueva matriz tiene 10.726 features
 
 #Para mirar la matriz dtm por dentro:
 dtm[1:5, 1:8]           # las 5 primeras filas y 8 primeras columnas
@@ -179,3 +187,6 @@ saveRDS(corp_valido, "input/corpus_prensa_proc.rds")
 saveRDS(toks,        "input/toks_prensa.rds")
 saveRDS(toks_sin,    "input/toks_sin_prensa.rds")
 saveRDS(dtm, "input/dtm_prensa_urbana.rds")
+
+#Session info
+sessionInfo()
