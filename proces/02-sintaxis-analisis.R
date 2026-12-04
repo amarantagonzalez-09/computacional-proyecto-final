@@ -145,7 +145,7 @@ planilla_completa <- data.frame(
 
 # Exportar la plantilla y codificarla en Excel:
 #write.csv(planilla_completa, "privado/codificacion_musica_urbana_TEXTO.csv",
- #       row.names = FALSE, fileEncoding = "UTF-8")
+ #      row.names = FALSE, fileEncoding = "UTF-8")
 
 # Leer la planilla ya codificada
 cod <- read.csv("privado/codificacion_musica_urbana_TEXTO.csv", encoding = "UTF-8")
