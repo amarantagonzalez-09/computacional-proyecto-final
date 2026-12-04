@@ -105,3 +105,4 @@ write.csv(as.data.frame.matrix(round(prop.table(table(medio_mus, enmarca_delito)
           "output/comp_musica_delito_por_medio.csv", row.names = TRUE, fileEncoding = "UTF-8")
 write.csv(head(key_delito_mus, 25),
           "output/comp_musica_keyness_delito.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
