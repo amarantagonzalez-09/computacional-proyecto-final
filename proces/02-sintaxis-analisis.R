@@ -139,12 +139,13 @@ planilla_completa <- data.frame(
   id_evento          = "", # Ej: "EV01_PAC_2023" para agrupar notas sobre un mismo hecho
   encuadre           = "", # 1 = Situacional/escenario, 2 = Victimización/biográfico, 3 = Criminógeno
   atribuye_violencia = "", # 1 = Sí atribuye vínculo causal/criminógeno, 0 = No atribuye
-  actor_atribucion   = ""  # "medio", "fuente_citada" (políticos, policías, docentes) o "no_aplica"
+  quien_atribucion   = "",  # "medio", "fuente_citada" (políticos, policías, docentes) o "no_aplica"
+  joven_involucrado  = ""  # 1 = sí (menciona explícitamente menores/adolescentes/jóvenes), 0 = no
 )
 
 # Exportar la plantilla y codificarla en Excel:
 #write.csv(planilla_completa, "privado/codificacion_musica_urbana_TEXTO.csv",
-#        row.names = FALSE, fileEncoding = "UTF-8")
+ #       row.names = FALSE, fileEncoding = "UTF-8")
 
 # Leer la planilla ya codificada
 cod <- read.csv("privado/codificacion_musica_urbana_TEXTO.csv", encoding = "UTF-8")
@@ -171,15 +172,8 @@ print(eventos_unicos)
 cat("Total de hechos distintos:", nrow(eventos_unicos), "\n")
 binom.test(sum(eventos_unicos$atribuye == 1), nrow(eventos_unicos))
 
-# b) Palabra AMBIGUA en contexto (KWIC de "urbano" y "urbana" residuales)
-palabra <- c("urbano", "urbana")
-k_amb <- kwic(toks, palabra, window = 2)
-sort(table(k_amb$pre), decreasing = TRUE)[1:15]
-sort(table(k_amb$post), decreasing = TRUE)[1:15]
 
-
-# c) Prueba de robustez: aumentar tópicos libres 
-## c.1 Prueba de robustez de violencia_juvenil
+# b) Prueba de robustez: aumentar tópicos libres 
 
 # #se opta por cambiar número de tópicos libres a 18 en vez de 12
 set.seed(2026)
@@ -196,6 +190,7 @@ round(cbind(original = prev_juv_orig, robustez = prev_juv_rob), 2)
 # 3. Verificar que la comparación entre noticias con y sin música urbana no cambia
 tapply(slda_rob$theta[, "violencia_juvenil"], tiene_musica, mean) * 100
 wilcox.test(slda_rob$theta[, "violencia_juvenil"] ~ tiene_musica)
+
 
 # ---- PASO 8 · Coocurrencias: la red alrededor de música urbana ----------
 
